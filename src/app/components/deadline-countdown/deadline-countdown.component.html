@@ -1,0 +1,19 @@
+<section class="deadline-card" aria-live="polite">
+  <h1>Deadline Countdown</h1>
+
+  <ng-container *ngIf="countdown$ | async as state">
+    <p *ngIf="state.loading">Fetching deadline...</p>
+    <p *ngIf="state.error" class="error">
+      Unable to load deadline information. Please refresh or try again later.
+    </p>
+    <p *ngIf="!state.loading && !state.error">
+      <ng-container *ngIf="state.seconds && state.seconds > 0; else deadlineReached">
+        Seconds left to deadline: <strong>{{ state.seconds }}</strong>
+      </ng-container>
+    </p>
+
+    <ng-template #deadlineReached>
+      <p>Deadline reached.</p>
+    </ng-template>
+  </ng-container>
+</section>

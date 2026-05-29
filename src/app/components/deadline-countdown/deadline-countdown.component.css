@@ -1,0 +1,12 @@
+.deadline-card {
+  display: grid;
+  gap: 18px;
+}
+
+.deadline-card strong {
+  font-weight: 700;
+}
+
+.error {
+  color: #b91c1c;
+}

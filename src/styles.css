@@ -1,0 +1,36 @@
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+  background: #f5f7fb;
+  color: #1f2937;
+}
+
+main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+.deadline-card {
+  width: min(520px, 100%);
+  padding: 24px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+}
+
+.deadline-card h1 {
+  margin: 0 0 16px;
+  font-size: 1.5rem;
+}
+
+.deadline-card p {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.error {
+  color: #b91c1c;
+}
