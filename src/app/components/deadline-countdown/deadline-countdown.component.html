@@ -1,19 +1,29 @@
-<section class="deadline-card" aria-live="polite">
-  <h1>Deadline Countdown</h1>
+<section class="deadline-card" aria-labelledby="deadline-heading">
+  <h1 id="deadline-heading">Deadline Countdown</h1>
 
   <ng-container *ngIf="countdown$ | async as state">
-    <p *ngIf="state.loading">Fetching deadline...</p>
-    <p *ngIf="state.error" class="error">
-      Unable to load deadline information. Please refresh or try again later.
-    </p>
-    <p *ngIf="!state.loading && !state.error">
-      <ng-container *ngIf="state.seconds && state.seconds > 0; else deadlineReached">
-        Seconds left to deadline: <strong>{{ state.seconds }}</strong>
-      </ng-container>
+    <!-- Loading state -->
+    <p *ngIf="state.loading" role="status" aria-live="polite" aria-busy="true">
+      Fetching deadline&hellip;
     </p>
 
-    <ng-template #deadlineReached>
-      <p>Deadline reached.</p>
-    </ng-template>
+    <!-- Error state — assertive so screen readers announce immediately -->
+    <p *ngIf="state.error" class="error" role="alert" aria-live="assertive">
+      {{ state.errorMessage || 'Unable to load deadline information. Please refresh or try again later.' }}
+    </p>
+
+    <!-- Countdown / completion states -->
+    <ng-container *ngIf="!state.loading && !state.error">
+      <ng-container *ngIf="state.seconds !== null && state.seconds > 0; else deadlineReached">
+        <p role="timer" aria-live="polite" aria-atomic="true">
+          Seconds left to deadline:
+          <strong aria-label="{{ state.seconds }} seconds remaining">{{ state.seconds }}</strong>
+        </p>
+      </ng-container>
+
+      <ng-template #deadlineReached>
+        <p role="status" aria-live="polite">Deadline reached.</p>
+      </ng-template>
+    </ng-container>
   </ng-container>
 </section>

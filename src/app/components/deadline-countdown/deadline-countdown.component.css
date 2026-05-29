@@ -10,3 +10,16 @@
 .error {
   color: #b91c1c;
 }
+
+/* Ensure the timer value is visually distinct */
+[role="timer"] strong {
+  font-size: 1.25em;
+  letter-spacing: 0.01em;
+}
+
+/* Reduced-motion: suppress any future animation on the countdown digit */
+@media (prefers-reduced-motion: reduce) {
+  [role="timer"] {
+    transition: none;
+  }
+}

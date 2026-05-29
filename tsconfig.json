@@ -4,6 +4,7 @@
     "target": "es2020",
     "module": "es2020",
     "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "strict": true,

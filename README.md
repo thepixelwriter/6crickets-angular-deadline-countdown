@@ -4,31 +4,50 @@ A production-ready Angular 18 standalone component solution for a deadline count
 
 ## Architecture
 
-- `src/app/components/deadline-countdown/` contains the reusable countdown component.
-- `src/app/services/deadline.service.ts` encapsulates HTTP access and RxJS countdown logic.
-- `src/app/models/deadline.model.ts` defines strong typings for API and UI state.
-- `server.js` provides a small local backend exposing `/api/deadline`.
-- `src/main.ts` bootstraps the application using Angular standalone components and `provideHttpClient()`.
+| File | Responsibility |
+|------|---------------|
+| `src/app/deadline.config.ts` | Centralised constants: endpoint, timeouts, retry limits |
+| `src/app/models/deadline.model.ts` | Types, discriminated-union errors, and response validation |
+| `src/app/services/deadline.service.ts` | HTTP fetch with retry/timeout logic and countdown stream |
+| `src/app/components/deadline-countdown/` | Standalone UI component (template, styles, spec) |
+| `server.js` | Local Express backend that exposes `/api/deadline` |
 
-## Why these RxJS operators
+## Key design decisions
 
-- `switchMap` loads the deadline and switches to a timer stream.
-- `timer(0, 1000)` creates a reliable per-second countdown source.
-- `map` calculates remaining seconds on each tick.
-- `takeWhile(..., true)` keeps the zero emission and completes cleanly.
-- `catchError` is used in the component to degrade gracefully when the backend fails.
+### RxJS operators
+- `switchMap` transitions from the HTTP response to a per-second timer stream.
+- `timer(0, 1000)` produces a reliable tick-per-second that starts immediately.
+- `takeWhile(..., true)` includes the final zero emission before completing.
+- `timeout(5000)` on the HTTP request prevents indefinite hanging.
+- `retry` with an exponential-backoff `delay` function retries transient failures up to three times (100 ms → 200 ms → 400 ms, capped at 1600 ms).
 
-## Performance considerations
+### Error handling
+Errors are structured as `DeadlineError` objects with a `kind` discriminant:
 
-- `ChangeDetectionStrategy.OnPush` on the component reduces change detection overhead.
-- The countdown stream is driven by RxJS and rendered via the `async` pipe, so there are no manual subscriptions or memory leaks.
-- The component is standalone and can be imported into larger Angular modules or feature stacks.
+| `kind` | Cause | Retryable |
+|--------|-------|-----------|
+| `timeout` | HTTP request exceeded 5 s | Yes |
+| `network` | HTTP 0 or 5xx response | Yes (5xx only) |
+| `validation` | `secondsLeft` missing, negative, or non-integer | No |
+| `unknown` | Any other thrown value | No |
+
+Non-retryable errors short-circuit the retry budget and surface immediately.
+
+### Performance
+- `ChangeDetectionStrategy.OnPush` minimises change detection cycles.
+- The countdown is driven entirely by RxJS and consumed via the `async` pipe — no manual subscriptions or memory leaks.
+
+### Accessibility
+- The countdown container uses `role="timer"` and `aria-live="polite"` with `aria-atomic="true"`.
+- The error paragraph uses `role="alert"` and `aria-live="assertive"` for immediate announcement.
+- The loading paragraph uses `aria-busy="true"`.
+- `@media (prefers-reduced-motion)` suppresses any future transition on the timer element.
 
 ## Assumptions
 
-- The backend returns a JSON object with `secondsLeft`.
-- `secondsLeft` is a non-negative integer.
-- The UI only needs to display countdown state and a failure message.
+- The backend returns `{ "secondsLeft": <non-negative integer> }`.
+- All countdown logic is relative to the `secondsLeft` value received at request time.
+- The UI displays a single countdown at a time with no manual refresh.
 
 ## Setup
 
@@ -53,8 +72,22 @@ npm run start
 
 3. Open `http://localhost:4200`.
 
+## Run tests
+
+```bash
+npm test
+```
+
+To generate a coverage report:
+
+```bash
+npm run test:coverage
+```
+
 ## Example output
 
-- When the backend is healthy: `Seconds left to deadline: 3600`
-- When the deadline reaches 0: `Deadline reached.`
-- When backend fails: `Unable to load deadline information. Please refresh or try again later.`
+- Backend healthy: `Seconds left to deadline: 3600`
+- Countdown finished: `Deadline reached.`
+- Backend unreachable: `HTTP 0: Network error` (after retries)
+- Timeout: `Request timed out after 5000ms` (after retries)
+- Bad response body: `API response missing or contains an invalid "secondsLeft" field` (immediate)
